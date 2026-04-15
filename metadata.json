@@ -1,0 +1,6 @@
+{
+  "name": "Viras - AI Personal Call Agent",
+  "description": "A polite and professional AI assistant that answers questions and schedules meetings in Tamil and Tanglish.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["AI Voice Interaction", "Meeting Scheduling"]
+}
