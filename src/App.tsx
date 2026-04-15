@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Phone, PhoneOff, Mic, MicOff, Calendar, MessageSquare, User, Bot, Clock, X } from 'lucide-react';
+import { Phone, PhoneOff, Mic, MicOff, Calendar, MessageSquare, User, Bot, Clock, X, Volume2, VolumeX } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -20,7 +20,9 @@ export default function App() {
     connect, 
     disconnect,
     isMuted,
-    toggleMute
+    toggleMute,
+    isSpeakerMuted,
+    toggleSpeaker
   } = useLiveAPI();
 
   const [showMeetings, setShowMeetings] = useState(false);
@@ -202,9 +204,9 @@ export default function App() {
                       <div className="absolute -bottom-4 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center gap-2">
                         <Badge className={cn(
                           "px-4 py-1 text-xs font-bold uppercase tracking-widest border-none shadow-lg",
-                          isMuted ? "bg-red-600 text-white" : (isSpeaking ? "bg-blue-600 text-white" : "bg-orange-600 text-white")
+                          isMuted ? "bg-red-600 text-white" : (isSpeakerMuted ? "bg-yellow-600 text-white" : (isSpeaking ? "bg-blue-600 text-white" : "bg-orange-600 text-white"))
                         )}>
-                          {isMuted ? "Muted" : (isSpeaking ? "Viras is Speaking..." : "Listening...")}
+                          {isMuted ? "Muted" : (isSpeakerMuted ? "Speaker Off" : (isSpeaking ? "Viras is Speaking..." : "Listening..."))}
                         </Badge>
                         {micActive && !isSpeaking && (
                           <motion.div 
@@ -313,13 +315,17 @@ export default function App() {
                           <Button 
                             variant="outline" 
                             size="icon" 
-                            className="w-16 h-16 rounded-full border-white/10 bg-white/5 hover:bg-white/10"
+                            onClick={toggleSpeaker}
+                            className={cn(
+                              "w-16 h-16 rounded-full border-white/10 transition-all",
+                              isSpeakerMuted ? "bg-red-600/20 border-red-600/50 hover:bg-red-600/30" : "bg-white/5 hover:bg-white/10"
+                            )}
                           />
                         }
                       >
-                        <MessageSquare className="w-6 h-6" />
+                        {isSpeakerMuted ? <VolumeX className="w-6 h-6 text-red-500" /> : <Volume2 className="w-6 h-6" />}
                       </TooltipTrigger>
-                      <TooltipContent>Chat</TooltipContent>
+                      <TooltipContent>{isSpeakerMuted ? "Unmute Speaker" : "Mute Speaker"}</TooltipContent>
                     </Tooltip>
                   </div>
                 </motion.div>

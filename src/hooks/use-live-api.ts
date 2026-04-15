@@ -25,6 +25,7 @@ export function useLiveAPI() {
   const [isListening, setIsListening] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
+  const [isSpeakerMuted, setIsSpeakerMuted] = useState(false);
   const [volume, setVolume] = useState(0);
   const [transcript, setTranscript] = useState<{ role: 'user' | 'model', text: string }[]>([]);
   const [meetings, setMeetings] = useState<Meeting[]>([]);
@@ -35,10 +36,15 @@ export function useLiveAPI() {
   const audioContextRef = useRef<AudioContext | null>(null);
   const playerContextRef = useRef<AudioContext | null>(null);
   const isMutedRef = useRef(false);
+  const isSpeakerMutedRef = useRef(false);
 
   useEffect(() => {
     isMutedRef.current = isMuted;
   }, [isMuted]);
+
+  useEffect(() => {
+    isSpeakerMutedRef.current = isSpeakerMuted;
+  }, [isSpeakerMuted]);
 
   const handleToolCall = useCallback(async (toolCall: any) => {
     if (toolCall.name === 'schedule_meeting') {
@@ -82,7 +88,22 @@ export function useLiveAPI() {
   }, []);
 
   const toggleMute = useCallback(() => {
-    setIsMuted(prev => !prev);
+    setIsMuted(prev => {
+      const next = !prev;
+      if (next) setVolume(0);
+      return next;
+    });
+  }, []);
+
+  const toggleSpeaker = useCallback(() => {
+    setIsSpeakerMuted(prev => {
+      const next = !prev;
+      if (next) {
+        playerRef.current?.stop();
+        setIsSpeaking(false);
+      }
+      return next;
+    });
   }, []);
 
   useEffect(() => {
@@ -153,7 +174,13 @@ export function useLiveAPI() {
           });
         }).catch(() => {});
       },
-      (vol) => setVolume(vol)
+      (vol) => {
+        if (isMutedRef.current) {
+          setVolume(0);
+        } else {
+          setVolume(vol);
+        }
+      }
     );
 
     console.log("Connecting to Gemini Live API...");
@@ -190,8 +217,10 @@ export function useLiveAPI() {
           const audioPart = message.serverContent?.modelTurn?.parts?.find(p => p.inlineData);
           if (audioPart?.inlineData?.data) {
             console.log("AI is sending audio data:", audioPart.inlineData.data.length, "bytes");
-            playerRef.current?.playChunk(audioPart.inlineData.data);
-            setIsSpeaking(true);
+            if (!isSpeakerMutedRef.current) {
+              playerRef.current?.playChunk(audioPart.inlineData.data);
+              setIsSpeaking(true);
+            }
           }
 
           if (message.serverContent?.modelTurn?.parts) {
@@ -283,6 +312,8 @@ export function useLiveAPI() {
     disconnect,
     isMuted,
     toggleMute,
+    isSpeakerMuted,
+    toggleSpeaker,
     sendText: (text: string) => (window as any).sendVirasText?.(text)
   };
 }

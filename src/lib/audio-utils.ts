@@ -109,6 +109,7 @@ export class AudioStreamer {
 export class AudioPlayer {
   private audioContext: AudioContext | null = null;
   private nextStartTime: number = 0;
+  private activeSources: Set<AudioBufferSourceNode> = new Set();
 
   constructor(context: AudioContext) {
     this.audioContext = context;
@@ -151,6 +152,11 @@ export class AudioPlayer {
       source.start(startTime);
       this.nextStartTime = startTime + audioBuffer.duration;
       
+      this.activeSources.add(source);
+      source.onended = () => {
+        this.activeSources.delete(source);
+      };
+      
       // console.log("Audio chunk queued for playback at", startTime);
     } catch (error) {
       console.error("AudioPlayer: Error playing audio chunk:", error);
@@ -158,6 +164,14 @@ export class AudioPlayer {
   }
 
   stop() {
+    this.activeSources.forEach(source => {
+      try {
+        source.stop();
+      } catch (e) {
+        // Ignore errors if source already stopped
+      }
+    });
+    this.activeSources.clear();
     this.nextStartTime = 0;
   }
 }
